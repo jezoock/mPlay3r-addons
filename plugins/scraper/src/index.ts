@@ -1,13 +1,14 @@
+import { findSettings, rebuild } from '../../../sdk/settings';
 import type { MPlay3rPlugin, PluginContext, PluginManifest, Track } from '../../../sdk/types';
 import { getActiveLrcWindow, parseLrc } from './lrc';
 import type { ParsedLrc } from './lrc';
 import { MetadataScraperService } from './providers';
-import type { ScrapedTrackMetadata } from './providers';
+import type { ScrapedTrackMetadata, ScraperSettings } from './providers';
 
 export const manifest: PluginManifest = {
   id: 'mplay3r.scraper',
   name: 'Metadata Scraper (Cover Art & Synced Lyrics)',
-  version: '1.0.0',
+  version: '1.1.0',
   description:
     '100% opt-in metadata enrichment on track change: HD cover art (MusicBrainz + Cover Art Archive), synced .lrc lyrics (LRCLIB), persistent cache, polite rate limiting, and offline resilience.',
   category: 'scraper',
@@ -17,6 +18,13 @@ export const manifest: PluginManifest = {
   homepage: 'https://github.com/jezoock/mPlay3r-addons',
   runtime: 'all',
 };
+
+const SETTINGS_LABELS: Array<[name: keyof ScraperSettings, text: string]> = [
+  ['autoScrape', 'Search when the track changes'],
+  ['fetchCoverArt', 'Cover art and album (MusicBrainz, Cover Art Archive)'],
+  ['fetchLyrics', 'Lyrics (LRCLIB)'],
+  ['enrichTrackTags', 'Fill in a missing artist or album in the playlist'],
+];
 
 let activeScraperSeq = 0;
 
@@ -183,6 +191,37 @@ export const plugin: MPlay3rPlugin = {
       },
     });
 
+    const clearCache = async () => {
+      await service.clearCache();
+      statusNote = 'Metadata cache cleared.';
+      rerenderPanel?.();
+    };
+
+    ctx.registerSlot({
+      id: 'scraper-settings',
+      slot: 'settings',
+      title: 'Cover art and lyrics',
+      mount(root) {
+        const render = () => {
+          const settings = service.getSettings();
+          const options = SETTINGS_LABELS.map(([name, text]) => {
+            const label = scEl('label', 'display:flex;align-items:center;gap:0.45rem;margin-bottom:0.35rem;font-size:0.75rem;cursor:pointer');
+            const box = scEl('input', 'accent-color:var(--ds-color-primary-base)');
+            box.type = 'checkbox';
+            box.checked = settings[name];
+            box.addEventListener('change', () => void service.updateSettings({ [name]: box.checked }).then(() => rerenderPanel?.()));
+            label.append(box, text);
+            return label;
+          });
+          rebuild(root, ...options, scBtn(`Clear Cache (${service.getCacheSize()})`, () => void clearCache().then(render)));
+        };
+        render();
+        return () => {
+          root.innerHTML = '';
+        };
+      },
+    });
+
     ctx.registerSlot({
       id: 'scraper-panel',
       slot: 'panel',
@@ -196,20 +235,18 @@ export const plugin: MPlay3rPlugin = {
 
           const controls = scEl('div', 'display:flex;flex-wrap:wrap;gap:0.3rem;align-items:center;justify-content:space-between');
           const btnGroup = scEl('div', 'display:flex;flex-wrap:wrap;gap:0.3rem');
-          btnGroup.append(
-            scBtn(
-              settings.autoScrape ? 'Auto: ON' : 'Auto: OFF',
-              () => void service.updateSettings({ autoScrape: !settings.autoScrape }).then(() => renderPanel()),
-              settings.autoScrape,
-            ),
-            scBtn(loading ? '…' : 'Refresh', () => void runScrapeForTrack(currentTrack, true)),
-            scBtn(`Clear Cache (${service.getCacheSize()})`, () => {
-              void service.clearCache().then(() => {
-                statusNote = 'Metadata cache cleared.';
-                renderPanel();
-              });
-            }),
-          );
+          btnGroup.append(scBtn(loading ? '…' : 'Refresh', () => void runScrapeForTrack(currentTrack, true)));
+          // Without a Settings window, these stay here.
+          if (!findSettings(ctx.playerTarget)) {
+            btnGroup.prepend(
+              scBtn(
+                settings.autoScrape ? 'Auto: ON' : 'Auto: OFF',
+                () => void service.updateSettings({ autoScrape: !settings.autoScrape }).then(() => renderPanel()),
+                settings.autoScrape,
+              ),
+            );
+            btnGroup.append(scBtn(`Clear Cache (${service.getCacheSize()})`, () => void clearCache()));
+          }
           controls.append(
             btnGroup,
             scEl('span', 'font-size:0.69rem;color:var(--mp-text-muted)', statusNote),

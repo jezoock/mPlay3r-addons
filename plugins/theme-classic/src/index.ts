@@ -5,7 +5,7 @@ import { HIFI_RACK_CSS, mountHifiRackLayout, mountWinampClassicLayout, WINAMP_CL
 export const manifest: PluginManifest = {
   id: 'mplay3r.theme-classic',
   name: 'Structural Themes (Winamp Classic & Hi-Fi Rack)',
-  version: '1.0.0',
+  version: '1.1.0',
   description:
     'Full-layout structural themes built with registerTheme() and <ds-trigger>: Winamp Classic 2.x deck and brushed Hi-Fi Rack component with zero-interruption hot switching.',
   category: 'theme',
@@ -45,8 +45,10 @@ export const plugin: MPlay3rPlugin = {
       slot: 'panel',
       title: 'Themes',
       mount(container) {
-        const render = () => {
-          const current = switcher.getActiveThemeKey();
+        let mounted = true;
+        const render = async () => {
+          const current = await switcher.readDisplayedThemeKey();
+          if (!mounted) return;
           container.innerHTML = '';
 
           const wrap = document.createElement('div');
@@ -84,7 +86,7 @@ export const plugin: MPlay3rPlugin = {
               ? 'padding:0.2rem 0.55rem;border-radius:999px;border:1px solid var(--ds-color-primary-base);background:var(--ds-color-primary-base);color:var(--mp-accent-contrast);font-size:0.71rem;font-weight:700;cursor:pointer'
               : 'padding:0.2rem 0.55rem;border-radius:999px;border:1px solid var(--ds-color-primary-base);background:var(--mp-accent-soft);color:var(--ds-color-primary-base);font-size:0.71rem;font-weight:600;cursor:pointer';
             btn.addEventListener('click', () => {
-              void switcher.switchTo(key).then(() => render());
+              void switcher.switchTo(key).then(render);
             });
 
             row.append(meta, btn);
@@ -94,8 +96,9 @@ export const plugin: MPlay3rPlugin = {
           container.append(wrap);
         };
 
-        render();
+        void render();
         return () => {
+          mounted = false;
           container.innerHTML = '';
         };
       },

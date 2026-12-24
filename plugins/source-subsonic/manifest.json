@@ -1,7 +1,7 @@
 {
   "id": "mplay3r.source-subsonic",
   "name": "Subsonic & Navidrome Connector",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Connect to self-hosted Subsonic, OpenSubsonic, Navidrome, or Airsonic servers using salted MD5 token authentication, search songs/playlists, play random mixes, and expose a MediaSourceProvider.",
   "category": "source",
   "permissions": [

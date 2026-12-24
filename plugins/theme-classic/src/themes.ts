@@ -1,3 +1,4 @@
+import { findSettings } from '../../../sdk/settings';
 import type { PlayerSnapshot, PluginContext, PluginDisposer } from '../../../sdk/types';
 
 export const WINAMP_CLASSIC_CSS = `
@@ -289,7 +290,9 @@ export function mountWinampClassicLayout(
   extras.append(
     makeDsTrigger(playerTarget, 'toggleShuffle', 'SHF', 'Toggle shuffle'),
     makeDsTrigger(playerTarget, 'cycleRepeat', 'REP', 'Cycle repeat'),
-    makeDsTrigger(playerTarget, 'toggleStore', 'ADDONS', 'Open Addons Store'),
+    findSettings(playerTarget)
+      ? makeDsTrigger(playerTarget, 'toggleSettings', 'SETTINGS', 'Open Settings')
+      : makeDsTrigger(playerTarget, 'toggleStore', 'ADDONS', 'Open Addons Store'),
   );
   controls.append(transport, extras);
 

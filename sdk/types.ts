@@ -18,7 +18,8 @@ export type PluginPermission =
   | 'theme'
   | 'storage';
 
-export type PluginSlotName = 'panel' | 'visualizer' | 'track-info' | 'theme-root';
+/** `settings` is the card of the addon in the Settings window: see `settings.ts` for the versions which do not have it. */
+export type PluginSlotName = 'panel' | 'visualizer' | 'track-info' | 'settings' | 'theme-root';
 export type PluginRuntimeTarget = 'all' | 'desktop' | 'web';
 
 export interface Track {

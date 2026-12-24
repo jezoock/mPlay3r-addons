@@ -24,7 +24,7 @@
     {
       "id": "mplay3r.library-share",
       "name": "Local Library Share (LAN)",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "description": "Share selected local music folders over LAN with PIN/Bearer authentication, scannable QR code, embedded <mplay3r-app> web UI, HTTP 206 Range streaming, and a remote LAN client for Web & Desktop.",
       "category": "broadcast",
       "permissions": [
@@ -40,8 +40,8 @@
       "homepage": "https://github.com/jezoock/mPlay3r-addons",
       "runtime": "all",
       "entry": "./dist/library-share.js",
-      "sha256": "610532178a2989ebdaa1a0b7343acf99370a1fab014330d6688afd69ad1704d0",
-      "sizeBytes": 51159
+      "sha256": "d4b7c6304b7815937681d130d5fdbec0fadab834a2e69c789d1b5d607a893587",
+      "sizeBytes": 54122
     },
     {
       "id": "mplay3r.live-broadcast",
@@ -113,11 +113,12 @@
     {
       "id": "mplay3r.radio-bbox",
       "name": "Bbox Radios (Bouygues)",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "ISP box micro-plugin adding Bouygues Bbox local M3U radio bouquet (and French FM/DAB+ IP fallback streams) to the mPlay3r Radio plugin.",
       "category": "source",
       "permissions": [
         "network",
+        "ui-slot",
         "storage"
       ],
       "minCoreVersion": "0.1.0",
@@ -125,17 +126,18 @@
       "homepage": "https://github.com/jezoock/mPlay3r-addons",
       "runtime": "all",
       "entry": "./dist/radio-bbox.js",
-      "sha256": "0abd9b09130e358d1b075379559d1e3fdaba8110f500535c6a54089a6a0215f9",
-      "sizeBytes": 6839
+      "sha256": "16c96175cd1ba097ec6928c1597942988108dd5457daddb517ad277706fbedca",
+      "sizeBytes": 9857
     },
     {
       "id": "mplay3r.radio-freebox",
       "name": "Freebox Radios (Multiposte)",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "ISP box micro-plugin adding Freebox multiposte radio channels (and French public FM IP fallback streams) to the mPlay3r Radio plugin.",
       "category": "source",
       "permissions": [
         "network",
+        "ui-slot",
         "storage"
       ],
       "minCoreVersion": "0.1.0",
@@ -143,17 +145,18 @@
       "homepage": "https://github.com/jezoock/mPlay3r-addons",
       "runtime": "all",
       "entry": "./dist/radio-freebox.js",
-      "sha256": "868eb7d46db033ddc509c00470004cb5b997e43a874f702c648e421161fc4ae5",
-      "sizeBytes": 7713
+      "sha256": "0d6fc1e6ddf1a6ad92ccf258d05f9a3955a0d6779bbdd694b6594cb1f5144fab",
+      "sizeBytes": 10723
     },
     {
       "id": "mplay3r.radio-livebox",
       "name": "Livebox Radios (Orange)",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "ISP box micro-plugin adding Orange Livebox local M3U radio bouquet (and French public/private FM IP fallback streams) to the mPlay3r Radio plugin.",
       "category": "source",
       "permissions": [
         "network",
+        "ui-slot",
         "storage"
       ],
       "minCoreVersion": "0.1.0",
@@ -161,17 +164,18 @@
       "homepage": "https://github.com/jezoock/mPlay3r-addons",
       "runtime": "all",
       "entry": "./dist/radio-livebox.js",
-      "sha256": "4532f4b4c1bed1358c30e6c9070685ed94d1f91aecf8c5e97e57934e9802d2c2",
-      "sizeBytes": 6922
+      "sha256": "f3e29e01b84cd77d967f3dc4136e8ff8990da9548da2bec049694bb7da76984e",
+      "sizeBytes": 9934
     },
     {
       "id": "mplay3r.radio-sfr",
       "name": "SFR Box Radios (Neufbox / Red)",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "ISP box micro-plugin adding SFR Box / Neufbox multiposte radio channels (and French FM/DAB+ IP fallback streams) to the mPlay3r Radio plugin.",
       "category": "source",
       "permissions": [
         "network",
+        "ui-slot",
         "storage"
       ],
       "minCoreVersion": "0.1.0",
@@ -179,13 +183,13 @@
       "homepage": "https://github.com/jezoock/mPlay3r-addons",
       "runtime": "all",
       "entry": "./dist/radio-sfr.js",
-      "sha256": "6025bd0ec8adf51c6d37c29fece34b6a2dd893c7a4d5349c58a693f7fe15f9f0",
-      "sizeBytes": 6866
+      "sha256": "8a7495a32a4e9c881c0dfb75824b4973ca11ba4ec48ea636768489159a3ba85f",
+      "sizeBytes": 9886
     },
     {
       "id": "mplay3r.scraper",
       "name": "Metadata Scraper (Cover Art & Synced Lyrics)",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "100% opt-in metadata enrichment on track change: HD cover art (MusicBrainz + Cover Art Archive), synced .lrc lyrics (LRCLIB), persistent cache, polite rate limiting, and offline resilience.",
       "category": "scraper",
       "permissions": [
@@ -199,13 +203,13 @@
       "homepage": "https://github.com/jezoock/mPlay3r-addons",
       "runtime": "all",
       "entry": "./dist/scraper.js",
-      "sha256": "e4ed5ad75a115c9573f899a75d7109b07b50f16dee81ee5f6d9bd316890dc988",
-      "sizeBytes": 32902
+      "sha256": "fd4d1077c6c5bce8102e5f69cae191cdb2f02431a6f9d64143c63428de1b7cb7",
+      "sizeBytes": 35484
     },
     {
       "id": "mplay3r.source-subsonic",
       "name": "Subsonic & Navidrome Connector",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "Connect to self-hosted Subsonic, OpenSubsonic, Navidrome, or Airsonic servers using salted MD5 token authentication, search songs/playlists, play random mixes, and expose a MediaSourceProvider.",
       "category": "source",
       "permissions": [
@@ -220,13 +224,13 @@
       "homepage": "https://github.com/jezoock/mPlay3r-addons",
       "runtime": "all",
       "entry": "./dist/source-subsonic.js",
-      "sha256": "2f5895ecdb63bacf0ee80d58f30d0b6cf658a39db77c8d1734049e2afd8165b0",
-      "sizeBytes": 22187
+      "sha256": "c0ae879a9564c56c55ee33595a34c06fb0c92efdd155f1f60ada3b6e38f440f6",
+      "sizeBytes": 23807
     },
     {
       "id": "mplay3r.theme-classic",
       "name": "Structural Themes (Winamp Classic & Hi-Fi Rack)",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "Full-layout structural themes built with registerTheme() and <ds-trigger>: Winamp Classic 2.x deck and brushed Hi-Fi Rack component with zero-interruption hot switching.",
       "category": "theme",
       "permissions": [
@@ -240,8 +244,8 @@
       "homepage": "https://github.com/jezoock/mPlay3r-addons",
       "runtime": "all",
       "entry": "./dist/theme-classic.js",
-      "sha256": "401ce61a86406b9ad274e8ee5b3713cc936f59b7fbc182fe67b0cadec8c3453d",
-      "sizeBytes": 19754
+      "sha256": "f03d0f8c177ee11a39b08251602c45c8cc96de56f7fc0f50b6835d8f1388a526",
+      "sizeBytes": 20956
     },
     {
       "id": "mplay3r.theme-cyberpunk-jukebox",

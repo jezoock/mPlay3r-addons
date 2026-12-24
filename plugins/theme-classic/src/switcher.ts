@@ -46,6 +46,12 @@ export class ThemeSwitchController {
     return this.activeKey;
   }
 
+  /** The theme displayed, which may have been chosen elsewhere: in the Settings window, or in another addon. */
+  async readDisplayedThemeKey(): Promise<string | null> {
+    const adapter = await this.getAdapter();
+    return adapter?.getActiveThemeKey ? adapter.getActiveThemeKey() : this.activeKey;
+  }
+
   async load(): Promise<string | null> {
     const saved = await this.storage.get<string | null>(THEME_PREF_STORAGE_KEY);
     this.activeKey = typeof saved === 'string' && saved.trim() ? saved : null;
