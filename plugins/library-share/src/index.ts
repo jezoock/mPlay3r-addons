@@ -10,7 +10,7 @@ import type { LibraryPage, SharedPlaylist, SharedTrack } from './protocol';
 export const manifest: PluginManifest = {
   id: 'mplay3r.library-share',
   name: 'Local Library Share (LAN)',
-  version: '1.0.0',
+  version: '1.0.1',
   description:
     'Share selected local music folders over LAN with PIN/Bearer authentication, scannable QR code, embedded <mplay3r-app> web UI, HTTP 206 Range streaming, and a remote LAN client for Web & Desktop.',
   category: 'broadcast',

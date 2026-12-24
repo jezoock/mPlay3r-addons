@@ -1,4 +1,4 @@
-// mPlay3r addon bundle: mplay3r.library-share@1.0.0 (generated from plugins/library-share/src)
+// mPlay3r addon bundle: mplay3r.library-share@1.0.1 (generated from plugins/library-share/src)
 
 function normalizeServerBaseUrl(raw) {
     const trimmed = (raw || '').trim();
@@ -702,6 +702,9 @@ function renderQrCodeSvg(text, options = {}) {
 }
 
 const HOST_CONFIG_STORAGE_KEY = 'lanHostConfig';
+function throwRefusal(refusal) {
+    throw typeof refusal === 'string' ? new Error(refusal) : refusal;
+}
 function createDefaultLanHostBridge() {
     const g = globalThis;
     if (g.__MPLAY3R_LAN_BRIDGE__) {
@@ -718,14 +721,14 @@ function createDefaultLanHostBridge() {
             }
             const result = await invoke('start_lan_share_server', {
                 config
-            });
+            }).catch(throwRefusal);
             return {
                 url: result?.url || `http://127.0.0.1:${config.port}`
             };
         },
         async stopServer () {
             if (typeof invoke === 'function') {
-                await invoke('stop_lan_share_server');
+                await invoke('stop_lan_share_server').catch(throwRefusal);
             }
         }
     };
@@ -871,7 +874,7 @@ class LanHostController {
 export const manifest = {
     id: 'mplay3r.library-share',
     name: 'Local Library Share (LAN)',
-    version: '1.0.0',
+    version: '1.0.1',
     description: 'Share selected local music folders over LAN with PIN/Bearer authentication, scannable QR code, embedded <mplay3r-app> web UI, HTTP 206 Range streaming, and a remote LAN client for Web & Desktop.',
     category: 'broadcast',
     permissions: [
