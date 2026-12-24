@@ -24,7 +24,7 @@
     {
       "id": "mplay3r.library-share",
       "name": "Local Library Share (LAN)",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Share selected local music folders over LAN with PIN/Bearer authentication, scannable QR code, embedded <mplay3r-app> web UI, HTTP 206 Range streaming, and a remote LAN client for Web & Desktop.",
       "category": "broadcast",
       "permissions": [
@@ -40,8 +40,8 @@
       "homepage": "https://github.com/jezoock/mPlay3r-addons",
       "runtime": "all",
       "entry": "./dist/library-share.js",
-      "sha256": "32fa913b40039e56a605507199b4acf0238501c0806db4a03f88bd4f3c3576fa",
-      "sizeBytes": 51014
+      "sha256": "610532178a2989ebdaa1a0b7343acf99370a1fab014330d6688afd69ad1704d0",
+      "sizeBytes": 51159
     },
     {
       "id": "mplay3r.live-broadcast",

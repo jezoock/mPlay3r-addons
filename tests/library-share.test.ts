@@ -6,7 +6,7 @@ import {
   RemoteLibraryError,
   SavedServersStore,
 } from '../plugins/library-share/src/client';
-import { LanHostController } from '../plugins/library-share/src/host-bridge';
+import { createDefaultLanHostBridge, LanHostController } from '../plugins/library-share/src/host-bridge';
 import type { LanHostBridge } from '../plugins/library-share/src/host-bridge';
 import librarySharePlugin from '../plugins/library-share/src/index';
 import {
@@ -333,6 +333,22 @@ describe('PR #11 — Plugin mplay3r.library-share (Local LAN Library Share & Rem
       await host.stop();
       assert.equal(stopped, true);
       assert.equal(host.getStatus().running, false);
+    });
+
+    it('reports why the desktop application refused to share or to stop', async () => {
+      const g = globalThis as { __TAURI_INTERNALS__?: unknown };
+      // Tauri commands reject with the text itself, not with an Error.
+      g.__TAURI_INTERNALS__ = { invoke: async (cmd: string) => Promise.reject(`Refused: ${cmd}`) };
+      try {
+        const host = new LanHostController(createMemoryStorage(), createDefaultLanHostBridge());
+        await host.addSharedFolder('/home/user/Music');
+        await assert.rejects(() => host.start(), { name: 'Error', message: 'Refused: start_lan_share_server' });
+        assert.equal(host.getStatus().error, 'Refused: start_lan_share_server');
+        assert.equal(host.getStatus().running, false);
+        await assert.rejects(() => host.stop(), { name: 'Error', message: 'Refused: stop_lan_share_server' });
+      } finally {
+        delete g.__TAURI_INTERNALS__;
+      }
     });
 
     it('activates mplay3r.library-share cleanly with LAN Share panel and MediaSourceProvider', async () => {

@@ -24,6 +24,11 @@ interface TauriLikeGlobals {
 
 const HOST_CONFIG_STORAGE_KEY = 'lanHostConfig';
 
+/** Tauri commands reject with the text of the refusal, which is not an Error. */
+function throwRefusal(refusal: unknown): never {
+  throw typeof refusal === 'string' ? new Error(refusal) : refusal;
+}
+
 /** Detects an injected LAN bridge or Tauri Desktop runtime capable of spawning `mplay3r-lan-server`. */
 export function createDefaultLanHostBridge(): LanHostBridge {
   const g = globalThis as unknown as TauriLikeGlobals;
@@ -42,12 +47,12 @@ export function createDefaultLanHostBridge(): LanHostBridge {
           'Local LAN TCP server requires mPlay3r Desktop or the standalone `mplay3r-lan-server` companion binary.',
         );
       }
-      const result = await invoke<{ url?: string }>('start_lan_share_server', { config });
+      const result = await invoke<{ url?: string }>('start_lan_share_server', { config }).catch(throwRefusal);
       return { url: result?.url || `http://127.0.0.1:${config.port}` };
     },
     async stopServer(): Promise<void> {
       if (typeof invoke === 'function') {
-        await invoke('stop_lan_share_server');
+        await invoke('stop_lan_share_server').catch(throwRefusal);
       }
     },
   };
