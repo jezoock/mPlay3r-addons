@@ -1,4 +1,66 @@
-// mPlay3r addon bundle: mplay3r.radio-freebox@1.0.0 (generated from plugins/radio-freebox/src)
+// mPlay3r addon bundle: mplay3r.radio-freebox@1.1.0 (generated from plugins/radio-freebox/src)
+
+const PLAYLIST_URL_KEY = 'playlistUrl';
+function readWebAddress(value) {
+    const text = typeof value === 'string' ? value.trim() : '';
+    try {
+        return /^https?:$/.test(new URL(text).protocol) ? text : null;
+    } catch  {
+        return null;
+    }
+}
+async function provideBoxRadios(ctx, defaultUrl, createProvider) {
+    let customUrl = readWebAddress(await ctx.storage.get(PLAYLIST_URL_KEY));
+    const provide = ()=>ctx.registerProvider('radio', createProvider(customUrl ?? defaultUrl));
+    provide();
+    ctx.registerSlot({
+        id: 'playlist-address',
+        slot: 'settings',
+        title: 'Radio list',
+        mount (root) {
+            const form = document.createElement('form');
+            const label = document.createElement('label');
+            const input = document.createElement('input');
+            const save = document.createElement('button');
+            const note = document.createElement('p');
+            form.noValidate = true;
+            form.style.cssText = 'display:flex;flex-wrap:wrap;align-items:end;gap:0.5rem;font-size:0.75rem';
+            label.style.cssText = 'display:flex;flex:1 1 14rem;flex-direction:column;gap:0.25rem';
+            input.style.cssText = 'padding:0.3rem 0.5rem;border-radius:6px;border:1px solid var(--mp-border);background:var(--mp-surface);color:var(--mp-text);font-size:0.75rem';
+            save.style.cssText = 'padding:0.3rem 0.65rem;border-radius:999px;border:1px solid var(--ds-color-primary-base);background:var(--mp-accent-soft);color:var(--ds-color-primary-base);font-size:0.73rem;font-weight:600;cursor:pointer';
+            note.style.cssText = 'flex-basis:100%;margin:0;color:var(--mp-text-muted);overflow-wrap:anywhere';
+            input.type = 'url';
+            input.placeholder = defaultUrl;
+            input.value = customUrl ?? '';
+            save.type = 'submit';
+            save.textContent = 'Save';
+            note.setAttribute('role', 'status');
+            note.textContent = `Leave empty to use ${defaultUrl}`;
+            form.addEventListener('submit', async (event)=>{
+                event.preventDefault();
+                const next = readWebAddress(input.value);
+                input.setAttribute('aria-invalid', String(!next && input.value.trim() !== ''));
+                if (!next && input.value.trim()) {
+                    note.textContent = 'This address must start with http:// or https://';
+                    return;
+                }
+                try {
+                    await (next ? ctx.storage.set(PLAYLIST_URL_KEY, next) : ctx.storage.remove(PLAYLIST_URL_KEY));
+                } catch (error) {
+                    note.textContent = `Unable to save: ${error instanceof Error ? error.message : error}`;
+                    return;
+                }
+                customUrl = next;
+                provide();
+                note.textContent = next ? 'Saved. The next search of radios uses this address.' : `Saved. ${defaultUrl} is used.`;
+            });
+            label.append('Address of the radio list', input);
+            form.append(label, save, note);
+            root.append(form);
+            return ()=>form.remove();
+        }
+    });
+}
 
 const FREEBOX_MULTIPOSTE_M3U_URL = 'http://mafreebox.freebox.fr/freeboxtv/playlist.m3u';
 const FREEBOX_PROVIDER_ID = 'freebox-multiposte';
@@ -189,15 +251,15 @@ function createFreeboxRadioProvider(fetcher, playlistUrl = FREEBOX_MULTIPOSTE_M3
     };
 }
 
-const CUSTOM_PLAYLIST_URL_KEY = 'playlistUrl';
 export const manifest = {
     id: 'mplay3r.radio-freebox',
     name: 'Freebox Radios (Multiposte)',
-    version: '1.0.0',
+    version: '1.1.0',
     description: 'ISP box micro-plugin adding Freebox multiposte radio channels (and French public FM IP fallback streams) to the mPlay3r Radio plugin.',
     category: 'source',
     permissions: [
         'network',
+        'ui-slot',
         'storage'
     ],
     minCoreVersion: '0.1.0',
@@ -208,9 +270,7 @@ export const manifest = {
 export const plugin = {
     manifest,
     async activate (ctx) {
-        const savedUrl = await ctx.storage.get(CUSTOM_PLAYLIST_URL_KEY);
-        const playlistUrl = typeof savedUrl === 'string' && savedUrl.trim() ? savedUrl.trim() : FREEBOX_MULTIPOSTE_M3U_URL;
-        ctx.registerProvider('radio', createFreeboxRadioProvider((input, init)=>ctx.fetch(input, init), playlistUrl));
+        await provideBoxRadios(ctx, FREEBOX_MULTIPOSTE_M3U_URL, (playlistUrl)=>createFreeboxRadioProvider((input, init)=>ctx.fetch(input, init), playlistUrl));
     }
 };
 export default plugin;

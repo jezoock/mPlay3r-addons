@@ -379,8 +379,10 @@ describe('PR #11 — Plugin mplay3r.library-share (Local LAN Library Share & Rem
       await librarySharePlugin.activate(mockCtx);
       assert.equal(providers.length, 1);
       assert.equal(providers[0].id, 'mplay3r-lan-client');
-      assert.equal(slots.length, 1);
-      assert.equal(slots[0].slot, 'panel');
+      assert.deepEqual(
+        slots.map(s => s.slot),
+        ['settings', 'panel'],
+      );
       await librarySharePlugin.deactivate?.();
     });
   });

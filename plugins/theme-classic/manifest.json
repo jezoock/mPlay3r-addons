@@ -1,7 +1,7 @@
 {
   "id": "mplay3r.theme-classic",
   "name": "Structural Themes (Winamp Classic & Hi-Fi Rack)",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Full-layout structural themes built with registerTheme() and <ds-trigger>: Winamp Classic 2.x deck and brushed Hi-Fi Rack component with zero-interruption hot switching.",
   "category": "theme",
   "permissions": [

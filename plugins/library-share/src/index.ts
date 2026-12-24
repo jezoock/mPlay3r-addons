@@ -1,3 +1,4 @@
+import { findSettings, openSettingsWith, rebuild } from '../../../sdk/settings';
 import type { MPlay3rPlugin, PluginContext, PluginManifest } from '../../../sdk/types';
 import {
   createLanClientMediaSourceProvider,
@@ -10,7 +11,7 @@ import type { LibraryPage, SharedPlaylist, SharedTrack } from './protocol';
 export const manifest: PluginManifest = {
   id: 'mplay3r.library-share',
   name: 'Local Library Share (LAN)',
-  version: '1.0.1',
+  version: '1.1.0',
   description:
     'Share selected local music folders over LAN with PIN/Bearer authentication, scannable QR code, embedded <mplay3r-app> web UI, HTTP 206 Range streaming, and a remote LAN client for Web & Desktop.',
   category: 'broadcast',
@@ -94,6 +95,90 @@ export const plugin: MPlay3rPlugin = {
       await ctx.notify(`Streaming ${label}`, 'success');
     };
 
+    let folderPathDraft = '';
+    /** What shows the sharing options, called when they change. */
+    const views = new Set<() => void>();
+    const optionsChanged = () => views.forEach(view => view());
+
+    const rotatePinButton = () => lanBtn('Rotate PIN', () => void hostController.rotateCredentials().then(optionsChanged));
+
+    /** The folders offered to the network, and a field to add one. */
+    const renderFolders = (root: HTMLElement) => {
+      const { sharedFolders } = hostController.getStatus();
+      const form = lanEl('form', 'display:flex;gap:0.35rem');
+      const path = lanEl('input', `${LAN_INPUT_CSS};flex:1;min-width:0`);
+      path.type = 'text';
+      path.placeholder = 'Add allowlisted folder path (e.g. /home/user/Music)';
+      path.setAttribute('aria-label', 'Path of a folder to share');
+      path.value = folderPathDraft;
+      path.addEventListener('input', () => {
+        folderPathDraft = path.value;
+      });
+      const add = lanEl('button', `${LAN_INPUT_CSS};cursor:pointer`, '+ Folder');
+      add.type = 'submit';
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const val = folderPathDraft.trim();
+        if (!val) return;
+        void hostController
+          .addSharedFolder(val)
+          .then(() => {
+            folderPathDraft = '';
+            optionsChanged();
+          })
+          .catch(err => ctx.notify(err instanceof Error ? err.message : 'Invalid folder', 'error'));
+      });
+      form.append(path, add);
+
+      const list = lanEl('div', 'display:flex;flex-direction:column;gap:0.25rem');
+      if (sharedFolders.length === 0) {
+        list.append(
+          lanEl(
+            'div',
+            'font-size:0.73rem;color:var(--mp-text-muted)',
+            'No folders shared yet. Only explicitly allowlisted folders are ever exposed.',
+          ),
+        );
+      }
+      for (const dir of sharedFolders) {
+        const row = lanEl('div', LAN_ROW_CSS);
+        const remove = lanBtn('Remove', () => void hostController.removeSharedFolder(dir).then(optionsChanged));
+        remove.setAttribute('aria-label', `Remove ${dir}`);
+        row.append(lanEl('span', 'font-size:0.74rem;overflow:hidden;text-overflow:ellipsis', dir), remove);
+        list.append(row);
+      }
+      rebuild(root, form, list);
+    };
+
+    ctx.registerSlot({
+      id: 'library-share-settings',
+      slot: 'settings',
+      title: 'Local library sharing',
+      mount(root) {
+        const folders = lanEl('div', 'display:flex;flex-direction:column;gap:0.5rem');
+        const pin = lanEl('div', 'display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;margin-top:0.5rem');
+        const render = () => {
+          const st = hostController.getStatus();
+          renderFolders(folders);
+          rebuild(
+            pin,
+            lanEl('span', 'font-size:0.74rem;font-weight:700', `PIN: ${st.pin}`),
+            rotatePinButton(),
+            ...(st.running
+              ? [lanEl('span', 'font-size:0.72rem;color:var(--mp-text-muted)', 'Changes apply when the LAN server is started again.')]
+              : []),
+          );
+        };
+        root.append(folders, pin);
+        views.add(render);
+        render();
+        return () => {
+          views.delete(render);
+          root.innerHTML = '';
+        };
+      },
+    });
+
     ctx.registerSlot({
       id: 'library-share-panel',
       slot: 'panel',
@@ -109,7 +194,7 @@ export const plugin: MPlay3rPlugin = {
         let libraryPage: LibraryPage | null = null;
         let playlists: SharedPlaylist[] = [];
         let busy = false;
-        let folderPathDraft = '';
+        const hasSettings = findSettings(ctx.playerTarget) !== null;
 
         const loadRemoteView = async () => {
           if (client.getSnapshot().state !== 'connected') {
@@ -364,49 +449,23 @@ export const plugin: MPlay3rPlugin = {
         const renderHostTab = (wrap: HTMLElement) => {
           const st = hostController.getStatus();
 
-          const folderForm = lanEl('form', 'display:flex;gap:0.35rem');
-          const pathInput = lanEl('input', `${LAN_INPUT_CSS};flex:1`);
-          pathInput.type = 'text';
-          pathInput.placeholder = 'Add allowlisted folder path (e.g. /home/user/Music)';
-          pathInput.value = folderPathDraft;
-          pathInput.addEventListener('input', () => {
-            folderPathDraft = pathInput.value;
-          });
-          const addBtn = lanEl('button', `${LAN_INPUT_CSS};cursor:pointer`, '+ Folder');
-          addBtn.type = 'submit';
-          folderForm.addEventListener('submit', e => {
-            e.preventDefault();
-            const val = folderPathDraft.trim();
-            if (!val) return;
-            folderPathDraft = '';
-            void hostController
-              .addSharedFolder(val)
-              .then(() => renderPanel())
-              .catch(err => ctx.notify(err instanceof Error ? err.message : 'Invalid folder', 'error'));
-          });
-          folderForm.append(pathInput, addBtn);
-          wrap.append(folderForm);
-
-          const folderList = lanEl('div', 'display:flex;flex-direction:column;gap:0.25rem');
-          if (st.sharedFolders.length === 0) {
-            folderList.append(
+          if (hasSettings) {
+            const count = st.sharedFolders.length;
+            const row = lanEl('div', LAN_ROW_CSS);
+            row.append(
               lanEl(
-                'div',
-                'font-size:0.73rem;color:var(--mp-text-muted)',
-                'No folders shared yet. Only explicitly allowlisted folders are ever exposed.',
+                'span',
+                'font-size:0.74rem',
+                count === 0 ? 'No folders shared yet.' : `${count} shared folder${count === 1 ? '' : 's'}`,
               ),
+              openSettingsWith(lanBtn('Folders and PIN', () => undefined, count === 0 ? 'solid' : 'accent'), ctx.playerTarget),
             );
+            wrap.append(row);
           } else {
-            for (const dir of st.sharedFolders) {
-              const row = lanEl('div', LAN_ROW_CSS);
-              row.append(
-                lanEl('span', 'font-size:0.74rem;overflow:hidden;text-overflow:ellipsis', dir),
-                lanBtn('Remove', () => void hostController.removeSharedFolder(dir).then(() => renderPanel())),
-              );
-              folderList.append(row);
-            }
+            const folders = lanEl('div', 'display:flex;flex-direction:column;gap:0.5rem');
+            renderFolders(folders);
+            wrap.append(folders);
           }
-          wrap.append(folderList);
 
           const ctrlRow = lanEl('div', 'display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center');
           ctrlRow.append(
@@ -425,7 +484,7 @@ export const plugin: MPlay3rPlugin = {
               },
               st.running ? 'accent' : 'solid',
             ),
-            lanBtn('Rotate PIN', () => void hostController.rotateCredentials().then(() => renderPanel())),
+            ...(hasSettings ? [] : [rotatePinButton()]),
             lanEl('span', 'font-size:0.74rem;font-weight:700', `PIN: ${st.pin}`),
           );
           wrap.append(ctrlRow);
@@ -482,9 +541,11 @@ export const plugin: MPlay3rPlugin = {
         };
 
         const unsub = client.onStateChange(() => renderPanel());
+        views.add(renderPanel);
         renderPanel();
         return () => {
           unsub();
+          views.delete(renderPanel);
           container.innerHTML = '';
         };
       },

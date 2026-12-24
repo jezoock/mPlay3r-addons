@@ -32,6 +32,26 @@ https://raw.githubusercontent.com/jezoock/mPlay3r-addons/main/registry.json
 | `mplay3r.visualizers` | `visualizer` | Audio-reactive visualizers on `getAudioAnalyser()`: Winamp LED spectrum analyzer with peak-hold, zero-crossing oscilloscope, WebGL GLSL shader, and fullscreen toggle. |
 | `mplay3r.wsz-skins` | `theme` | Zero-dependency Winamp `.wsz` skin archive loader (local file or URL): Stored/Deflate ZIP extraction, `pledit.txt` & `viscolor.txt` parsers, BMP sprite slicing (`main.bmp`, `cbuttons.bmp`, `eqmain.bmp`) & interactive `<ds-trigger>` deck. |
 
+## Settings of the addons
+
+These addons have settings in the **Plugins** tab of the Settings window of mPlay3r:
+
+| Addon | Settings |
+| :--- | :--- |
+| `mplay3r.library-share` | Shared folders, PIN |
+| `mplay3r.radio-bbox`, `mplay3r.radio-freebox`, `mplay3r.radio-livebox`, `mplay3r.radio-sfr` | Address of the radio list of the box |
+| `mplay3r.scraper` | Automatic search, cover art, lyrics, missing artist or album, cache |
+| `mplay3r.source-subsonic` | Server and account |
+
+mPlay3r 0.2.0 and older versions have no Settings window. This registry serves them too, so an addon must stay usable there:
+
+- register the settings with `ctx.registerSlot({ slot: 'settings', … })` (permission `ui-slot`): older versions accept this slot and never show it;
+- keep in the panel what the addon cannot work without when `findSettings(ctx.playerTarget)` returns `null` (see `sdk/settings.ts`). Look for the window, not for a version number.
+
+The address of the radio lists is new: older versions use the usual address of the box.
+
+Files of `sdk/` can be imported by any addon: the build copies them into its bundle.
+
 ## Scripts
 
 ```bash

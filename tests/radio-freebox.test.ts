@@ -9,7 +9,7 @@ import {
   parseFreeboxMultipostePlaylist,
 } from '../plugins/radio-freebox/src/freebox-m3u';
 import freeboxPlugin from '../plugins/radio-freebox/src/index';
-import type { PluginContext, RadioProvider } from '../sdk/types';
+import type { PluginContext, PluginSlotDescriptor, RadioProvider } from '../sdk/types';
 
 const SAMPLE_FREEBOX_M3U = `#EXTM3U
 #EXTINF:0,1 - TF1 (HD)
@@ -79,6 +79,10 @@ describe('PR #9 — ISP Box Micro-Plugin mplay3r.radio-freebox', () => {
       registerProvider: (kind: string, provider: RadioProvider) => {
         assert.equal(kind, 'radio');
         registered.push(provider);
+        return () => undefined;
+      },
+      registerSlot: ({ slot }: PluginSlotDescriptor) => {
+        assert.equal(slot, 'settings');
         return () => undefined;
       },
     } as unknown as PluginContext;

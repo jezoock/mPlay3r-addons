@@ -1,4 +1,4 @@
-// mPlay3r addon bundle: mplay3r.theme-classic@1.0.0 (generated from plugins/theme-classic/src)
+// mPlay3r addon bundle: mplay3r.theme-classic@1.1.0 (generated from plugins/theme-classic/src)
 
 const THEME_PREF_STORAGE_KEY = 'selectedThemeKey';
 async function resolveHostThemeAdapter(playerTarget) {
@@ -22,6 +22,10 @@ class ThemeSwitchController {
     getActiveThemeKey() {
         return this.activeKey;
     }
+    async readDisplayedThemeKey() {
+        const adapter = await this.getAdapter();
+        return adapter?.getActiveThemeKey ? adapter.getActiveThemeKey() : this.activeKey;
+    }
     async load() {
         const saved = await this.storage.get(THEME_PREF_STORAGE_KEY);
         this.activeKey = typeof saved === 'string' && saved.trim() ? saved : null;
@@ -38,6 +42,25 @@ class ThemeSwitchController {
         adapter?.setActiveTheme(normalized);
         await this.storage.set(THEME_PREF_STORAGE_KEY, normalized);
         return normalized;
+    }
+}
+
+function findSettings(playerTarget) {
+    const player = typeof document === 'undefined' ? null : document.querySelector(playerTarget);
+    return typeof player?.toggleSettings === 'function' ? player : null;
+}
+function openSettingsWith(button, playerTarget) {
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.addEventListener('click', ()=>void findSettings(playerTarget)?.toggleSettings('plugins'));
+    return button;
+}
+function rebuild(root, ...content) {
+    const controls = ()=>Array.from(root.querySelectorAll('input, select, button'));
+    const focused = controls().indexOf(document.activeElement);
+    root.replaceChildren(...content);
+    if (focused >= 0) {
+        const next = controls();
+        next[Math.min(focused, next.length - 1)]?.focus();
     }
 }
 
@@ -298,7 +321,7 @@ function mountWinampClassicLayout(ctx, container, playerTarget, onSwitchTheme) {
     transport.append(makeDsTrigger(playerTarget, 'previous', '⏮', 'Previous track'), makeDsTrigger(playerTarget, 'play', '▶', 'Play'), makeDsTrigger(playerTarget, 'pause', '⏸', 'Pause'), makeDsTrigger(playerTarget, 'stop', '⏹', 'Stop'), makeDsTrigger(playerTarget, 'next', '⏭', 'Next track'), makeDsTrigger(playerTarget, 'openFilePicker', '⏏', 'Open audio files'));
     const extras = document.createElement('div');
     extras.className = 'mp-wa-btn-group';
-    extras.append(makeDsTrigger(playerTarget, 'toggleShuffle', 'SHF', 'Toggle shuffle'), makeDsTrigger(playerTarget, 'cycleRepeat', 'REP', 'Cycle repeat'), makeDsTrigger(playerTarget, 'toggleStore', 'ADDONS', 'Open Addons Store'));
+    extras.append(makeDsTrigger(playerTarget, 'toggleShuffle', 'SHF', 'Toggle shuffle'), makeDsTrigger(playerTarget, 'cycleRepeat', 'REP', 'Cycle repeat'), findSettings(playerTarget) ? makeDsTrigger(playerTarget, 'toggleSettings', 'SETTINGS', 'Open Settings') : makeDsTrigger(playerTarget, 'toggleStore', 'ADDONS', 'Open Addons Store'));
     controls.append(transport, extras);
     const playlistEl = document.createElement('div');
     playlistEl.className = 'mp-wa-playlist';
@@ -413,7 +436,7 @@ function mountHifiRackLayout(ctx, container, playerTarget, onSwitchTheme) {
 export const manifest = {
     id: 'mplay3r.theme-classic',
     name: 'Structural Themes (Winamp Classic & Hi-Fi Rack)',
-    version: '1.0.0',
+    version: '1.1.0',
     description: 'Full-layout structural themes built with registerTheme() and <ds-trigger>: Winamp Classic 2.x deck and brushed Hi-Fi Rack component with zero-interruption hot switching.',
     category: 'theme',
     permissions: [
@@ -451,8 +474,10 @@ export const plugin = {
             slot: 'panel',
             title: 'Themes',
             mount (container) {
-                const render = ()=>{
-                    const current = switcher.getActiveThemeKey();
+                let mounted = true;
+                const render = async ()=>{
+                    const current = await switcher.readDisplayedThemeKey();
+                    if (!mounted) return;
                     container.innerHTML = '';
                     const wrap = document.createElement('div');
                     wrap.style.cssText = 'display:flex;flex-direction:column;gap:0.45rem';
@@ -494,15 +519,16 @@ export const plugin = {
                         btn.textContent = active ? 'Active ✓' : 'Apply';
                         btn.style.cssText = active ? 'padding:0.2rem 0.55rem;border-radius:999px;border:1px solid var(--ds-color-primary-base);background:var(--ds-color-primary-base);color:var(--mp-accent-contrast);font-size:0.71rem;font-weight:700;cursor:pointer' : 'padding:0.2rem 0.55rem;border-radius:999px;border:1px solid var(--ds-color-primary-base);background:var(--mp-accent-soft);color:var(--ds-color-primary-base);font-size:0.71rem;font-weight:600;cursor:pointer';
                         btn.addEventListener('click', ()=>{
-                            void switcher.switchTo(key).then(()=>render());
+                            void switcher.switchTo(key).then(render);
                         });
                         row.append(meta, btn);
                         wrap.append(row);
                     }
                     container.append(wrap);
                 };
-                render();
+                void render();
                 return ()=>{
+                    mounted = false;
                     container.innerHTML = '';
                 };
             }

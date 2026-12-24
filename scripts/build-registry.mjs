@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const pluginsDir = path.join(root, 'plugins');
+const sdkDir = path.join(root, 'sdk');
 const distDir = path.join(root, 'dist');
 const registryPath = path.join(root, 'registry.json');
 const checkOnly = process.argv.includes('--check');
@@ -42,7 +43,7 @@ function collectModuleGraph(entryFile, srcRoot) {
         continue;
       }
       const target = resolveLocalTs(file, spec);
-      if (target && target.startsWith(srcRoot)) {
+      if (target && [srcRoot, sdkDir].some(dir => target.startsWith(dir + path.sep))) {
         visit(target);
       }
     }

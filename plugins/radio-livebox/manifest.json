@@ -1,11 +1,12 @@
 {
   "id": "mplay3r.radio-livebox",
   "name": "Livebox Radios (Orange)",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "ISP box micro-plugin adding Orange Livebox local M3U radio bouquet (and French public/private FM IP fallback streams) to the mPlay3r Radio plugin.",
   "category": "source",
   "permissions": [
     "network",
+    "ui-slot",
     "storage"
   ],
   "minCoreVersion": "0.1.0",

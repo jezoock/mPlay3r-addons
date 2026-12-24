@@ -513,9 +513,13 @@ describe('PR #17 — Plugin mplay3r.source-subsonic (OpenSubsonic / Navidrome)',
     });
 
     await subsonicPlugin.activate(ctx);
-    assert.equal(slots.length, 1);
-    assert.equal(slots[0].id, 'subsonic-panel');
-    assert.equal(slots[0].slot, 'panel');
+    assert.deepEqual(
+      slots.map(s => [s.id, s.slot]),
+      [
+        ['subsonic-account', 'settings'],
+        ['subsonic-panel', 'panel'],
+      ],
+    );
 
     const mediaProviders = (providers.get('media-source') ?? []) as MediaSourceProvider[];
     assert.equal(mediaProviders.length, 1);

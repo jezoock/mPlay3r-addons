@@ -252,7 +252,7 @@ describe('PR #14 — Plugin mplay3r.scraper (Cover Art & Synced .lrc Lyrics)', (
   });
 
   describe('Plugin activation & clean teardown', () => {
-    it('registers track-info and panel slots and cleanly handles deactivate()', async () => {
+    it('registers track-info, settings and panel slots and cleanly handles deactivate()', async () => {
       const slots: PluginSlotDescriptor[] = [];
       const mockCtx = {
         manifest: scraperPlugin.manifest,
@@ -272,7 +272,7 @@ describe('PR #14 — Plugin mplay3r.scraper (Cover Art & Synced .lrc Lyrics)', (
       await scraperPlugin.activate(mockCtx);
       assert.deepEqual(
         slots.map(s => s.slot).sort(),
-        ['panel', 'track-info'],
+        ['panel', 'settings', 'track-info'],
       );
       await scraperPlugin.deactivate?.();
     });

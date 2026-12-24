@@ -1,4 +1,23 @@
-// mPlay3r addon bundle: mplay3r.source-subsonic@1.0.0 (generated from plugins/source-subsonic/src)
+// mPlay3r addon bundle: mplay3r.source-subsonic@1.1.0 (generated from plugins/source-subsonic/src)
+
+function findSettings(playerTarget) {
+    const player = typeof document === 'undefined' ? null : document.querySelector(playerTarget);
+    return typeof player?.toggleSettings === 'function' ? player : null;
+}
+function openSettingsWith(button, playerTarget) {
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.addEventListener('click', ()=>void findSettings(playerTarget)?.toggleSettings('plugins'));
+    return button;
+}
+function rebuild(root, ...content) {
+    const controls = ()=>Array.from(root.querySelectorAll('input, select, button'));
+    const focused = controls().indexOf(document.activeElement);
+    root.replaceChildren(...content);
+    if (focused >= 0) {
+        const next = controls();
+        next[Math.min(focused, next.length - 1)]?.focus();
+    }
+}
 
 const MD5_SHIFTS = [
     7,
@@ -333,7 +352,7 @@ function createSubsonicMediaSourceProvider(client) {
 export const manifest = {
     id: 'mplay3r.source-subsonic',
     name: 'Subsonic & Navidrome Connector',
-    version: '1.0.0',
+    version: '1.1.0',
     description: 'Connect to self-hosted Subsonic, OpenSubsonic, Navidrome, or Airsonic servers using salted MD5 token authentication, search songs/playlists, play random mixes, and expose a MediaSourceProvider.',
     category: 'source',
     permissions: [
@@ -392,19 +411,106 @@ export const plugin = {
                 })), true);
             await ctx.notify(`Streaming ${label}`, 'success');
         };
+        const views = new Set();
+        const accountChanged = ()=>views.forEach((view)=>view());
+        const mountAccount = (root)=>{
+            let urlDraft = '';
+            let userDraft = '';
+            let passDraft = '';
+            let statusLine = '';
+            let busy = false;
+            const connect = async ()=>{
+                busy = true;
+                render();
+                try {
+                    const nextCfg = client.configure({
+                        baseUrl: urlDraft,
+                        username: userDraft,
+                        password: passDraft
+                    });
+                    const ping = await client.ping();
+                    if (!ping.ok) {
+                        client.clearConfig();
+                        throw new Error(ping.errorMessage || 'Authentication failed');
+                    }
+                    await ctx.storage.set(SUBSONIC_CONFIG_KEY, nextCfg);
+                    passDraft = '';
+                    statusLine = `Connected (${[
+                        ping.serverType || 'Subsonic',
+                        ping.serverVersion
+                    ].filter(Boolean).join(' ')})`;
+                    busy = false;
+                    accountChanged();
+                } catch (err) {
+                    busy = false;
+                    statusLine = err instanceof Error ? err.message : 'Connection failed.';
+                    render();
+                    await ctx.notify(statusLine, 'error');
+                }
+            };
+            const disconnect = async ()=>{
+                client.clearConfig();
+                statusLine = '';
+                await ctx.storage.remove(SUBSONIC_CONFIG_KEY);
+                accountChanged();
+            };
+            const field = (type, name, placeholder, css, value, save)=>{
+                const input = subEl('input', `${SUB_INPUT_CSS};${css}`);
+                input.type = type;
+                input.placeholder = placeholder;
+                input.setAttribute('aria-label', name);
+                input.value = value;
+                input.addEventListener('input', ()=>save(input.value));
+                return input;
+            };
+            const render = ()=>{
+                const cfg = busy ? null : client.getConfig();
+                if (cfg) {
+                    const head = subEl('div', SUB_ROW_CSS);
+                    const info = subEl('div', 'min-width:0;flex:1');
+                    info.append(subEl('div', 'font-size:0.79rem;font-weight:700', `${cfg.username}@${new URL(cfg.baseUrl).host}`), subEl('div', 'font-size:0.68rem;color:var(--mp-text-muted)', statusLine || 'Subsonic / Navidrome connected'));
+                    head.append(info, subBtn('Disconnect', ()=>void disconnect()));
+                    rebuild(root, head);
+                    return;
+                }
+                const form = subEl('form', 'display:flex;flex-wrap:wrap;gap:0.35rem');
+                const connectBtn = subBtn(busy ? '…' : 'Connect', ()=>undefined, 'solid');
+                connectBtn.type = 'submit';
+                form.addEventListener('submit', (event)=>{
+                    event.preventDefault();
+                    if (!busy) void connect();
+                });
+                form.append(field('url', 'Server address', 'https://navidrome.example.com', 'flex:1 1 11rem', urlDraft, (value)=>urlDraft = value), field('text', 'Username', 'Username', 'width:7rem', userDraft, (value)=>userDraft = value), field('password', 'Password', 'Password', 'width:7rem', passDraft, (value)=>passDraft = value), connectBtn);
+                const status = subEl('div', 'font-size:0.72rem;color:var(--mp-text-muted)', statusLine);
+                status.setAttribute('role', 'status');
+                rebuild(root, form, status);
+            };
+            views.add(render);
+            render();
+            return ()=>{
+                views.delete(render);
+                root.innerHTML = '';
+            };
+        };
+        ctx.registerSlot({
+            id: 'subsonic-account',
+            slot: 'settings',
+            title: 'Subsonic server',
+            mount: mountAccount
+        });
         ctx.registerSlot({
             id: 'subsonic-panel',
             slot: 'panel',
             title: 'Subsonic',
             mount (container) {
-                let urlDraft = client.getConfig()?.baseUrl || '';
-                let userDraft = client.getConfig()?.username || '';
-                let passDraft = '';
                 let queryDraft = '';
                 let statusLine = '';
                 let songs = [];
                 let playlists = [];
                 let busy = false;
+                const library = subEl('div', 'display:flex;flex-direction:column;gap:0.45rem');
+                const account = findSettings(ctx.playerTarget) ? null : subEl('div', 'margin-bottom:0.45rem');
+                const unmountAccount = account && mountAccount(account);
                 const refreshPlaylists = async ()=>{
                     if (!client.isConfigured()) return;
                     try {
@@ -421,89 +527,26 @@ export const plugin = {
                         songs = random || !queryDraft.trim() ? await client.getRandomSongs(20) : await client.searchSongs(queryDraft, 25);
                         statusLine = songs.length === 0 ? 'No matching tracks found.' : `${songs.length} track(s)`;
                     } catch (err) {
-                        statusLine = err instanceof Error ? err.message : 'Subsonic search failed.';
-                        await ctx.notify(statusLine, 'error');
+                        if (client.isConfigured()) {
+                            statusLine = err instanceof Error ? err.message : 'Subsonic search failed.';
+                            await ctx.notify(statusLine, 'error');
+                        }
                     } finally{
                         busy = false;
                         render();
                     }
                 };
                 const render = ()=>{
-                    container.innerHTML = '';
-                    const wrap = subEl('div', 'display:flex;flex-direction:column;gap:0.45rem');
-                    const cfg = client.getConfig();
-                    if (!cfg) {
-                        const form = subEl('form', 'display:flex;flex-wrap:wrap;gap:0.35rem');
-                        const uIn = subEl('input', `${SUB_INPUT_CSS};flex:1 1 11rem`);
-                        uIn.type = 'url';
-                        uIn.placeholder = 'https://navidrome.example.com';
-                        uIn.value = urlDraft;
-                        uIn.addEventListener('input', ()=>{
-                            urlDraft = uIn.value;
-                        });
-                        const userIn = subEl('input', `${SUB_INPUT_CSS};width:7rem`);
-                        userIn.placeholder = 'Username';
-                        userIn.value = userDraft;
-                        userIn.addEventListener('input', ()=>{
-                            userDraft = userIn.value;
-                        });
-                        const passIn = subEl('input', `${SUB_INPUT_CSS};width:7rem`);
-                        passIn.type = 'password';
-                        passIn.placeholder = 'Password';
-                        passIn.value = passDraft;
-                        passIn.addEventListener('input', ()=>{
-                            passDraft = passIn.value;
-                        });
-                        const connectBtn = subEl('button', 'padding:0.26rem 0.65rem;border-radius:999px;border:1px solid var(--ds-color-primary-base);background:var(--ds-color-primary-base);color:var(--mp-accent-contrast);font-size:0.73rem;font-weight:600;cursor:pointer', busy ? '…' : 'Connect');
-                        connectBtn.type = 'submit';
-                        form.addEventListener('submit', (event)=>{
-                            event.preventDefault();
-                            void (async ()=>{
-                                busy = true;
-                                render();
-                                try {
-                                    const nextCfg = client.configure({
-                                        baseUrl: urlDraft,
-                                        username: userDraft,
-                                        password: passDraft
-                                    });
-                                    const ping = await client.ping();
-                                    if (!ping.ok) {
-                                        client.clearConfig();
-                                        throw new Error(ping.errorMessage || 'Authentication failed');
-                                    }
-                                    await ctx.storage.set(SUBSONIC_CONFIG_KEY, nextCfg);
-                                    passDraft = '';
-                                    statusLine = `Connected (${ping.serverType || 'Subsonic'} ${ping.serverVersion || ''})`.trim();
-                                    await refreshPlaylists();
-                                    await runSearch(true);
-                                } catch (err) {
-                                    statusLine = err instanceof Error ? err.message : 'Connection failed.';
-                                    await ctx.notify(statusLine, 'error');
-                                    busy = false;
-                                    render();
-                                }
-                            })();
-                        });
-                        form.append(uIn, userIn, passIn, connectBtn);
-                        wrap.append(form);
-                        if (statusLine) {
-                            wrap.append(subEl('div', 'font-size:0.72rem;color:var(--mp-text-muted)', statusLine));
+                    library.innerHTML = '';
+                    if (!client.isConfigured()) {
+                        if (!account) {
+                            const row = subEl('div', SUB_ROW_CSS);
+                            const text = subEl('span', 'font-size:0.75rem;color:var(--mp-text-muted)', 'No server is connected.');
+                            row.append(text, openSettingsWith(subBtn('Open settings', ()=>undefined, 'solid'), ctx.playerTarget));
+                            library.append(row);
                         }
-                        container.append(wrap);
                         return;
                     }
-                    const head = subEl('div', SUB_ROW_CSS);
-                    const info = subEl('div', 'min-width:0;flex:1');
-                    info.append(subEl('div', 'font-size:0.79rem;font-weight:700', `${cfg.username}@${new URL(cfg.baseUrl).host}`), subEl('div', 'font-size:0.68rem;color:var(--mp-text-muted)', statusLine || 'Subsonic / Navidrome connected'));
-                    head.append(info, subBtn('Disconnect', ()=>{
-                        client.clearConfig();
-                        songs = [];
-                        playlists = [];
-                        statusLine = '';
-                        void ctx.storage.remove(SUBSONIC_CONFIG_KEY).then(()=>render());
-                    }));
-                    wrap.append(head);
                     const searchBar = subEl('div', 'display:flex;gap:0.35rem;flex-wrap:wrap');
                     const qIn = subEl('input', `${SUB_INPUT_CSS};flex:1 1 8rem`);
                     qIn.type = 'search';
@@ -516,7 +559,7 @@ export const plugin = {
                         if (e.key === 'Enter') void runSearch(false);
                     });
                     searchBar.append(qIn, subBtn(busy ? '…' : 'Search', ()=>void runSearch(false), 'solid'), subBtn('Random Mix', ()=>void runSearch(true), 'accent'));
-                    wrap.append(searchBar);
+                    library.append(searchBar, subEl('div', 'font-size:0.68rem;color:var(--mp-text-muted)', statusLine));
                     if (playlists.length > 0) {
                         const plRow = subEl('div', 'display:flex;flex-wrap:wrap;gap:0.25rem;align-items:center');
                         plRow.append(subEl('span', 'font-size:0.69rem;color:var(--mp-text-muted)', 'Playlists:'));
@@ -525,7 +568,7 @@ export const plugin = {
                                 void client.getPlaylistSongs(pl.id).then((items)=>playSongs(items, pl.name)).catch((err)=>ctx.notify(err instanceof Error ? err.message : 'Playlist error', 'error'));
                             }, 'accent'));
                         }
-                        wrap.append(plRow);
+                        library.append(plRow);
                     }
                     const list = subEl('div', 'display:flex;flex-direction:column;gap:0.28rem;max-height:13rem;overflow-y:auto');
                     for (const song of songs){
@@ -541,14 +584,26 @@ export const plugin = {
                             ], song.title), 'accent'));
                         list.append(row);
                     }
-                    wrap.append(list);
-                    container.append(wrap);
+                    library.append(list);
                 };
-                render();
-                if (client.isConfigured()) {
-                    void refreshPlaylists().then(()=>runSearch(true));
-                }
+                const showLibrary = ()=>{
+                    songs = [];
+                    playlists = [];
+                    statusLine = '';
+                    render();
+                    if (client.isConfigured()) {
+                        void refreshPlaylists().then(()=>runSearch(true));
+                    }
+                };
+                container.innerHTML = '';
+                container.append(...account ? [
+                    account
+                ] : [], library);
+                views.add(showLibrary);
+                showLibrary();
                 return ()=>{
+                    views.delete(showLibrary);
+                    unmountAccount?.();
                     container.innerHTML = '';
                 };
             }
